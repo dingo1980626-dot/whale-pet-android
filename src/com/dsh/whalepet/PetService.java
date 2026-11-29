@@ -826,7 +826,6 @@ public final class PetService extends Service implements View.OnTouchListener {
 
     @Override
     public boolean onTouch(View view, MotionEvent event) {
-        if (keyboardUp) return true;      // 键盘挡着：点它没反应
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 hideMenu();
@@ -846,7 +845,7 @@ public final class PetService extends Service implements View.OnTouchListener {
                 handler.postDelayed(longPress, LONG_PRESS_MS);
                 if (System.currentTimeMillis() - grabBubbleAt > 3000L) {
                     grabBubbleAt = System.currentTimeMillis();
-                    showBubble(grabbedLine(), 1200L);
+                    say(keyboardUp ? "躺着也能被拖走" : grabbedLine(), 1200L);
                 }
                 return true;
             case MotionEvent.ACTION_MOVE:
@@ -871,6 +870,24 @@ public final class PetService extends Service implements View.OnTouchListener {
                 touching = false;
                 handler.removeCallbacks(longPress);
                 prefs.edit().putInt("left", Math.round(posX)).putInt("top", Math.round(posY)).apply();
+                if (keyboardUp || posture == POSE_LIE) {
+                    // 躺着被拖完：就地躺好，不滑行、不改基准、不开 DSH Go
+                    boolean tapped = !dragMoved;
+                    dropBackToLie();
+                    long lieNow = System.currentTimeMillis();
+                    if (tapped && lieNow - downAt < LONG_PRESS_MS) {
+                        if (lieNow - lastTapAt < DOUBLE_TAP_MS) {
+                            lastTapAt = 0L;
+                            handler.removeCallbacks(singleTap);
+                            cycleSize();
+                            say("大小 " + sizeDp + " dp", 1200L);
+                        } else {
+                            lastTapAt = 0L;
+                            say("我躺平着呢，别戳", 1500L);
+                        }
+                    }
+                    return true;
+                }
                 if (dragMoved) {
                     posture = POSE_IDLE;
                     idleBaseY = posY;
@@ -906,12 +923,46 @@ public final class PetService extends Service implements View.OnTouchListener {
         return lines[(int) (Math.random() * lines.length)];
     }
 
+    /** 键盘态被拖完：立刻翻回肚皮朝天，位置就地定住。 */
+    private void dropBackToLie() {
+        posture = POSE_LIE;
+        rotationShown = 180f;
+        coastUntil = 0L;
+        coastVx = 0f;
+        coastVy = 0f;
+        swimIntensity = 0f;
+        bobShown = 0f;
+        settleUntil = 0L;
+        handler.removeCallbacks(wanderTick);
+        if (petView != null) {
+            petView.setRotation(180f);
+            petView.setTranslationX(0f);
+            petView.setTranslationY(0f);
+            petView.setScaleY(1f);
+            commitLayout(true);
+        }
+        play(Frames.IDLE);
+    }
+
+    /** 气泡：键盘挡着的时走 override 通道，否则普通气泡会被吞。 */
+    private void say(String text, long keepMs) {
+        if (keyboardUp) {
+            bubbleOverride(text, keepMs);
+        } else {
+            showBubble(text, keepMs);
+        }
+    }
+
     private final Runnable longPress = new Runnable() {
         @Override
         public void run() {
             if (touching && !dragMoved) {
-                posture = POSE_IDLE;
-                rotationShown = 0f;
+                if (keyboardUp) {
+                    dropBackToLie();      // 躺着长按：别被拽起来，保持肚皮朝天
+                } else {
+                    posture = POSE_IDLE;
+                    rotationShown = 0f;
+                }
                 hideBubble();
                 showMenu();
             }
