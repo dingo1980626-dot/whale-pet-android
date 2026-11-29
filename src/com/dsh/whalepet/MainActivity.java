@@ -445,11 +445,9 @@ public final class MainActivity extends Activity {
         actionButton.setMinWidth(dp(88));
         actionButton.setMinimumWidth(dp(88));
         actionButton.setMinimumHeight(dp(40));
-        actionButton.setEnabled(!done);
-        if (!done) {
-            actionButton.setOnClickListener(click);
-            card.setOnClickListener(click);       // 点整张卡片也能进设置
-        }
+        // 已就绪也保持可点：想改/想撤销权限时还能进去
+        actionButton.setOnClickListener(click);
+        card.setOnClickListener(click);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
         buttonParams.leftMargin = dp(10);
