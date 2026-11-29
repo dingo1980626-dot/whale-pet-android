@@ -403,7 +403,7 @@ public final class MainActivity extends Activity {
     }
 
     private View permissionCard(String title, String subtitle, boolean done,
-                                String action, View.OnClickListener click) {
+                                String action, final View.OnClickListener click) {
         LinearLayout card = card();
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -424,20 +424,36 @@ public final class MainActivity extends Activity {
         name.setTextSize(15f);
         texts.addView(name);
         TextView hint = new TextView(this);
-        hint.setText(subtitle + (done ? "　已就绪" : ""));
+        hint.setText(done ? subtitle + "　已就绪" : subtitle);
         hint.setTextColor(done ? OK : MUTED);
         hint.setTextSize(12f);
-        hint.setPadding(0, dp(2), 0, 0);
+        hint.setPadding(0, dp(3), 0, 0);
         texts.addView(hint);
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView button = new TextView(this);
-        button.setText(action);
-        button.setTextColor(done ? MUTED : ACCENT);
-        button.setTextSize(13f);
-        button.setPadding(dp(10), dp(6), dp(6), dp(6));
-        if (!done) button.setOnClickListener(click);
-        row.addView(button);
+        // 真正的按钮：有底色、有最小点击尺寸，不是一段可点文字
+        Button actionButton = new Button(this);
+        actionButton.setText(done ? "已就绪" : action);
+        actionButton.setAllCaps(false);
+        actionButton.setTextSize(13f);
+        actionButton.setTextColor(done ? MUTED : Color.WHITE);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(done ? Color.parseColor("#2A3242") : ACCENT);
+        background.setCornerRadius(dp(10));
+        actionButton.setBackground(background);
+        actionButton.setPadding(dp(14), 0, dp(14), 0);
+        actionButton.setMinWidth(dp(88));
+        actionButton.setMinimumWidth(dp(88));
+        actionButton.setMinimumHeight(dp(40));
+        actionButton.setEnabled(!done);
+        if (!done) {
+            actionButton.setOnClickListener(click);
+            card.setOnClickListener(click);       // 点整张卡片也能进设置
+        }
+        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
+        buttonParams.leftMargin = dp(10);
+        row.addView(actionButton, buttonParams);
 
         card.removeAllViews();
         card.addView(row);
