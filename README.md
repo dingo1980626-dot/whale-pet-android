@@ -4,6 +4,7 @@
 
 - 包名：`com.dsh.whalepet`　最低 API 23　targetSdk 29
 - 产物：`鲸鲸桌宠-<版本>.apk`（放在 `/sdcard/Download/DSH-Go/`）
+- 直接下载：[![最新版](https://img.shields.io/github/v/release/dingo1980626-dot/whale-pet-android?label=APK)](https://github.com/dingo1980626-dot/whale-pet-android/releases/latest)
 - 构建：`bash build.sh`（javac → r8/d8 → aapt → zipalign → apksigner，keystore 首次自动生成）
 
 ## 结构
